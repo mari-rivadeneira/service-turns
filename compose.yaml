@@ -45,5 +45,46 @@ services:
       retries: 10
       start_period: 20s
 
+  # Servicio de turnos: solo se levanta con el perfil "app" (docker compose --profile app up -d --build).
+  # Usa la base del compose, a service-catalog en el host y a REST y Kafka de la catedra con lo definido en .env.
+  turns-service:
+    build: .
+    container_name: turns-service
+    profiles: [ "app" ]
+    restart: on-failure:3
+    depends_on:
+      turns-db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8081}:8081"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DB_URL: jdbc:postgresql://turns-db:5432/${POSTGRES_DB:-turns_db}
+      DB_USER: ${POSTGRES_USER:-turns_user}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-turns_password}
+      JWT_SECRET: ${JWT_SECRET:-}
+      CATALOG_API_BASE_URL: ${CATALOG_API_BASE_URL:-http://host.docker.internal:8080}
+      CATALOG_API_CONNECT_TIMEOUT_MS: ${CATALOG_API_CONNECT_TIMEOUT_MS:-2000}
+      CATALOG_API_READ_TIMEOUT_MS: ${CATALOG_API_READ_TIMEOUT_MS:-5000}
+      CATEDRA_API_BASE_URL: ${CATEDRA_API_BASE_URL:-}
+      CATEDRA_JWT_TOKEN: ${CATEDRA_JWT_TOKEN:-}
+      CATEDRA_API_CONNECT_TIMEOUT_MS: ${CATEDRA_API_CONNECT_TIMEOUT_MS:-5000}
+      CATEDRA_API_READ_TIMEOUT_MS: ${CATEDRA_API_READ_TIMEOUT_MS:-10000}
+      CATEDRA_GROUP_ID: ${CATEDRA_GROUP_ID:-}
+      CATEDRA_KAFKA_BOOTSTRAP_SERVERS: ${CATEDRA_KAFKA_BOOTSTRAP_SERVERS:-localhost:9095}
+      CATEDRA_KAFKA_CONSUMER_GROUP_ID: ${CATEDRA_KAFKA_CONSUMER_GROUP_ID:-alumnos-local-turns}
+      CATEDRA_KAFKA_APPOINTMENT_ACTIONS_TOPIC: ${CATEDRA_KAFKA_APPOINTMENT_ACTIONS_TOPIC:-alumnos.turnos.acciones.local}
+      CATEDRA_KAFKA_APPOINTMENT_PHONE_TOPIC: ${CATEDRA_KAFKA_APPOINTMENT_PHONE_TOPIC:-catedra.turnos.telefono.local}
+      KAFKA_SEND_TIMEOUT_MS: ${KAFKA_SEND_TIMEOUT_MS:-15000}
+      TURNS_TIMEZONE: ${TURNS_TIMEZONE:-America/Argentina/Buenos_Aires}
+      READ_RETRY_MAX_ATTEMPTS: ${READ_RETRY_MAX_ATTEMPTS:-2}
+      READ_RETRY_DELAY_MS: ${READ_RETRY_DELAY_MS:-200}
+      RECOVERY_ENABLED: ${RECOVERY_ENABLED:-true}
+      RECOVERY_INTERVAL_MS: ${RECOVERY_INTERVAL_MS:-60000}
+      RECOVERY_STARTED_TIMEOUT_MS: ${RECOVERY_STARTED_TIMEOUT_MS:-300000}
+      RECOVERY_BATCH_SIZE: ${RECOVERY_BATCH_SIZE:-50}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+
 volumes:
   turns_db_data:
